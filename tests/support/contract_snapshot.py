@@ -302,8 +302,14 @@ def generate_builtin_tools(_src_root: Path) -> dict[str, str]:
 
     try:
         from keystone_mcp.catalog.names import ALL_BUILTIN_TOOL_NAMES
-    except ModuleNotFoundError:
-        from keystone_mcp.catalog.builtin import ALL_BUILTIN_TOOL_NAMES
+    except ImportError:
+        from keystone_mcp.catalog import builtin as _builtin_catalog
+
+        ALL_BUILTIN_TOOL_NAMES = getattr(
+            _builtin_catalog,
+            "ALL_BUILTIN_TOOL_NAMES",
+            _builtin_catalog.BUILTIN_TOOL_NAMES,
+        )
     from keystone_mcp.config import Settings
     from keystone_mcp.rbac.loader import RbacPolicyManager
     from keystone_mcp.rbac.policy_store import PolicyStore
