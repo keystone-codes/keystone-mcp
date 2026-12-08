@@ -298,7 +298,8 @@ def _param_type_name(param_type: type) -> str:
 def generate_builtin_tools(_src_root: Path) -> dict[str, str]:
     import tempfile
 
-    from keystone_mcp.catalog.builtin import ALL_BUILTIN_TOOL_NAMES, register_catalog
+    from keystone_mcp.catalog.builtin import register_catalog
+    from keystone_mcp.catalog.names import ALL_BUILTIN_TOOL_NAMES
     from keystone_mcp.config import Settings
     from keystone_mcp.rbac.loader import RbacPolicyManager
     from keystone_mcp.rbac.policy_store import PolicyStore
