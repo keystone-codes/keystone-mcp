@@ -72,6 +72,8 @@ def _is_text_candidate(path: Path) -> bool:
         return False
     if "internal" in path.parts:
         return False
+    if ".venv" in path.parts or "node_modules" in path.parts:
+        return False
     if "frozen-baseline" in path.name:
         return False
     name = path.name
