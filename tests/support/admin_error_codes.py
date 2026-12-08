@@ -46,6 +46,22 @@ def _resolve_string(node: ast.AST | None, constants: dict[str, str]) -> str | No
     return None
 
 
+def _frozenset_string_literals(node: ast.AST) -> set[str] | None:
+    if not isinstance(node, ast.Call):
+        return None
+    if not (isinstance(node.func, ast.Name) and node.func.id == "frozenset"):
+        return None
+    if len(node.args) != 1 or not isinstance(node.args[0], ast.Set):
+        return None
+    literals: set[str] = set()
+    for item in node.args[0].elts:
+        if isinstance(item, ast.Constant) and isinstance(item.value, str):
+            literals.add(item.value)
+        else:
+            return None
+    return literals
+
+
 def _module_constants(tree: ast.Module) -> dict[str, str]:
     constants: dict[str, str] = {}
     for node in tree.body:
@@ -108,10 +124,40 @@ def adapter_module_path(family: str) -> Path:
     return SRC_ROOT / "keystone_mcp" / rel
 
 
+def collect_adapter_frozenset_constant(family: str, *, src_root: Path) -> frozenset[str] | None:
+    _, constant_name = _ADAPTER_BY_FAMILY[family]
+    if constant_name is None:
+        return None
+    rel = _ADAPTER_BY_FAMILY[family][0].removeprefix("keystone_mcp.").replace(".", "/") + ".py"
+    path = src_root / "keystone_mcp" / rel
+    if not path.is_file():
+        return None
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            if node.target.id != constant_name or node.value is None:
+                continue
+            literals = _frozenset_string_literals(node.value)
+            if literals is not None:
+                return frozenset(literals)
+            continue
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            continue
+        target = node.targets[0]
+        if not isinstance(target, ast.Name) or target.id != constant_name:
+            continue
+        literals = _frozenset_string_literals(node.value)
+        if literals is not None:
+            return frozenset(literals)
+    return None
+
+
 def collect_adapter_literal_codes(family: str, *, src_root: Path = SRC_ROOT) -> set[str]:
     module_name, _ = _ADAPTER_BY_FAMILY[family]
     rel = module_name.removeprefix("keystone_mcp.").replace(".", "/") + ".py"
     path = src_root / "keystone_mcp" / rel
+    if not path.is_file():
+        return set()
     return collect_error_codes_from_path(path)
 
 
@@ -155,6 +201,15 @@ def load_adapter_constants(family: str) -> frozenset[str] | None:
 
 
 def adapter_error_codes(family: str, *, src_root: Path = SRC_ROOT) -> frozenset[str]:
+    if src_root.resolve() != SRC_ROOT.resolve():
+        constants = collect_adapter_frozenset_constant(family, src_root=src_root)
+        if constants is not None:
+            return constants
+        module_name, _ = _ADAPTER_BY_FAMILY[family]
+        rel = module_name.removeprefix("keystone_mcp.").replace(".", "/") + ".py"
+        if not (src_root / "keystone_mcp" / rel).is_file():
+            return frozenset()
+        return adapter_error_codes_from_ast(family, src_root=src_root)
     constants = load_adapter_constants(family)
     if constants is not None:
         return constants
