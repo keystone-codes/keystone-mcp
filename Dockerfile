@@ -22,7 +22,7 @@ COPY examples/hello-stdio /opt/hello-stdio
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --extra otel
 
-FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS runtime
+FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2 AS runtime
 
 LABEL org.opencontainers.image.source="https://github.com/keystone-codes/keystone-mcp" \
       org.opencontainers.image.licenses="Apache-2.0"
